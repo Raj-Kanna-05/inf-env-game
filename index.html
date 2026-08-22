@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="description" content="An infinite procedurally generated 2D god-game with living biomes, dynamic NPCs, and an ever-growing world." />
     <title>Infinite World — God Sandbox</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -87,10 +87,12 @@
       #game-container {
         position: fixed; inset: 0;
         display: block;
+        touch-action: none;   /* Let Phaser handle all touch events */
       }
       #game-container canvas {
         display: block;
         image-rendering: pixelated;
+        touch-action: none;
       }
 
       /* ── Animations ───────────────────────────── */

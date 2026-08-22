@@ -121,9 +121,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private _updateHUD(): void {
-    this.hudText.setText(
-      `WASD / ↑↓←→ Pan   Scroll Zoom   Shift Sprint   F3 Debug   Seed: ${WORLD_SEED}`,
-    );
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const hint = isTouch
+      ? `Drag Pan   Pinch Zoom   F3 Debug   Seed: ${WORLD_SEED}`
+      : `WASD / ↑↓←→ Pan   Scroll Zoom   Shift Sprint   F3 Debug   Seed: ${WORLD_SEED}`;
+    this.hudText.setText(hint);
   }
 
   private _showWelcomeToast(): void {
