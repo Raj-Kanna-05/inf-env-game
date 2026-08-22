@@ -1,0 +1,168 @@
+// CHANGELOG
+// v0.1 — Initial: WANDER, IDLE, FLEE, REST behavior functions for Phase 1 archetypes
+
+import { type NPCState, type ActionType } from '../entities/NPC';
+import { CHUNK_PX } from '../config/GameConfig';
+import { distSq } from '../utils/CoordUtils';
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+/** Maximum wander radius from home chunk centre (world-px). */
+const WANDER_RADIUS  = CHUNK_PX * 1.5;
+/** Distance (world-px) at which the NPC counts as "arrived" at its target. */
+const ARRIVE_DIST_SQ = 20 * 20;
+/** Idle duration range (ms). */
+const IDLE_MIN = 800;
+const IDLE_MAX = 3000;
+/** Wander move duration range (ms). */
+const WANDER_MIN = 1500;
+const WANDER_MAX = 5000;
+/** Rest duration range (ms). */
+const REST_MIN = 3000;
+const REST_MAX = 8000;
+/** Energy drain per second while wandering. */
+const ENERGY_DRAIN = 4;
+/** Energy recovery per second while resting. */
+const ENERGY_REGEN = 12;
+
+// ── Utility ───────────────────────────────────────────────────────────────────
+function rand(min: number, max: number): number {
+  return min + Math.random() * (max - min);
+}
+
+// ── Behaviour Functions ───────────────────────────────────────────────────────
+// Each function mutates the NPCState in place and returns the new ActionType.
+// They are pure from the world's perspective (no Phaser imports).
+
+/**
+ * WANDER — pick a random destination near home, move toward it.
+ * When the NPC arrives, transitions to IDLE.
+ */
+export function behaviorWander(npc: NPCState, deltaSec: number): ActionType {
+  // Has the NPC reached its target?
+  if (distSq(npc.worldX, npc.worldY, npc.targetX, npc.targetY) < ARRIVE_DIST_SQ) {
+    npc.velocityX = 0;
+    npc.velocityY = 0;
+    npc.behaviorTimer = rand(IDLE_MIN, IDLE_MAX);
+    return 'IDLE';
+  }
+
+  // Move toward target.
+  const dx = npc.targetX - npc.worldX;
+  const dy = npc.targetY - npc.worldY;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  npc.velocityX = (dx / len) * npc.speed;
+  npc.velocityY = (dy / len) * npc.speed;
+
+  npc.worldX += npc.velocityX * deltaSec;
+  npc.worldY += npc.velocityY * deltaSec;
+
+  npc.energy = Math.max(0, npc.energy - ENERGY_DRAIN * deltaSec);
+  if (npc.energy <= 0) {
+    npc.velocityX = 0;
+    npc.velocityY = 0;
+    npc.behaviorTimer = rand(REST_MIN, REST_MAX);
+    return 'REST';
+  }
+
+  return 'WANDER';
+}
+
+/**
+ * IDLE — stands still, counts down timer, then picks a new wander destination.
+ */
+export function behaviorIdle(npc: NPCState, deltaMs: number): ActionType {
+  npc.velocityX = 0;
+  npc.velocityY = 0;
+  npc.behaviorTimer -= deltaMs;
+
+  if (npc.behaviorTimer <= 0) {
+    // Pick a new random destination within WANDER_RADIUS of the home chunk centre.
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = Math.random() * WANDER_RADIUS;
+    const homeCX = npc.homeChunkX * CHUNK_PX + CHUNK_PX / 2;
+    const homeCY = npc.homeChunkY * CHUNK_PX + CHUNK_PX / 2;
+    npc.targetX = homeCX + Math.cos(angle) * dist;
+    npc.targetY = homeCY + Math.sin(angle) * dist;
+    npc.behaviorTimer = rand(WANDER_MIN, WANDER_MAX);
+    return 'WANDER';
+  }
+
+  return 'IDLE';
+}
+
+/**
+ * REST — NPC is exhausted; recovers energy then resumes wandering.
+ */
+export function behaviorRest(npc: NPCState, deltaSec: number, deltaMs: number): ActionType {
+  npc.velocityX = 0;
+  npc.velocityY = 0;
+  npc.energy = Math.min(100, npc.energy + ENERGY_REGEN * deltaSec);
+  npc.behaviorTimer -= deltaMs;
+
+  if (npc.behaviorTimer <= 0 && npc.energy > 40) {
+    npc.behaviorTimer = rand(IDLE_MIN, IDLE_MAX);
+    return 'IDLE';
+  }
+
+  return 'REST';
+}
+
+/**
+ * FLEE — move away from a threat position.
+ * @param threatX  World-px of the source of fear.
+ * @param threatY  World-px of the source of fear.
+ */
+export function behaviorFlee(
+  npc: NPCState,
+  deltaSec: number,
+  threatX: number,
+  threatY: number,
+): ActionType {
+  const dx = npc.worldX - threatX;
+  const dy = npc.worldY - threatY;
+  const len = Math.sqrt(dx * dx + dy * dy) || 1;
+
+  // Flee at 1.6× normal speed.
+  npc.velocityX = (dx / len) * npc.speed * 1.6;
+  npc.velocityY = (dy / len) * npc.speed * 1.6;
+  npc.worldX += npc.velocityX * deltaSec;
+  npc.worldY += npc.velocityY * deltaSec;
+
+  // If we've fled far enough, go to IDLE.
+  if (distSq(npc.worldX, npc.worldY, threatX, threatY) > 400 * 400) {
+    npc.velocityX = 0;
+    npc.velocityY = 0;
+    npc.behaviorTimer = rand(IDLE_MIN, IDLE_MAX * 0.5);
+    return 'IDLE';
+  }
+
+  return 'FLEE';
+}
+
+/**
+ * FOLLOW — move toward a target position (used by wanderers tracking others).
+ */
+export function behaviorFollow(
+  npc: NPCState,
+  deltaSec: number,
+  followX: number,
+  followY: number,
+): ActionType {
+  if (distSq(npc.worldX, npc.worldY, followX, followY) < 48 * 48) {
+    // Close enough — idle briefly.
+    npc.velocityX = 0;
+    npc.velocityY = 0;
+    npc.behaviorTimer = rand(IDLE_MIN, IDLE_MAX);
+    return 'IDLE';
+  }
+
+  const dx = followX - npc.worldX;
+  const dy = followY - npc.worldY;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  npc.velocityX = (dx / len) * npc.speed * 0.8;
+  npc.velocityY = (dy / len) * npc.speed * 0.8;
+  npc.worldX += npc.velocityX * deltaSec;
+  npc.worldY += npc.velocityY * deltaSec;
+
+  return 'FOLLOW';
+}

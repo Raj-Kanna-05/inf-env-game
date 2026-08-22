@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="An infinite procedurally generated 2D god-game with living biomes, dynamic NPCs, and an ever-growing world." />
+    <title>Infinite World — God Sandbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      :root {
+        --bg-deep:    #0a0f1a;
+        --bg-mid:     #111827;
+        --accent:     #3b82f6;
+        --accent-glow:#60a5fa;
+        --text-main:  #e2e8f0;
+        --text-dim:   #64748b;
+        --font-ui:    'Inter', system-ui, sans-serif;
+        --font-mono:  'JetBrains Mono', 'Fira Code', monospace;
+      }
+
+      html, body {
+        width: 100%; height: 100%;
+        overflow: hidden;
+        background: var(--bg-deep);
+        font-family: var(--font-ui);
+        color: var(--text-main);
+      }
+
+      /* ── Loading Screen ───────────────────────── */
+      #loading-screen {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        background: var(--bg-deep);
+        transition: opacity 0.8s ease, visibility 0.8s ease;
+      }
+      #loading-screen.hidden { opacity: 0; visibility: hidden; }
+
+      .loader-logo {
+        font-size: clamp(2rem, 6vw, 4rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #34d399 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        animation: pulse-glow 2s ease-in-out infinite alternate;
+      }
+      .loader-sub {
+        font-size: 0.9rem;
+        font-weight: 300;
+        color: var(--text-dim);
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        margin-bottom: 3rem;
+      }
+
+      .loader-bar-wrap {
+        width: min(360px, 80vw);
+        height: 4px;
+        background: rgba(255,255,255,0.08);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+      .loader-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #a78bfa);
+        border-radius: 99px;
+        animation: load-progress 1.6s cubic-bezier(0.4,0,0.2,1) forwards;
+        box-shadow: 0 0 12px rgba(96,165,250,0.6);
+      }
+      .loader-hint {
+        margin-top: 1.5rem;
+        font-size: 0.75rem;
+        color: var(--text-dim);
+        font-family: var(--font-mono);
+        letter-spacing: 0.05em;
+        animation: fade-in 1s 0.5s both;
+      }
+
+      /* ── Game Container ───────────────────────── */
+      #game-container {
+        position: fixed; inset: 0;
+        display: block;
+      }
+      #game-container canvas {
+        display: block;
+        image-rendering: pixelated;
+      }
+
+      /* ── Animations ───────────────────────────── */
+      @keyframes pulse-glow {
+        from { filter: drop-shadow(0 0 8px rgba(96,165,250,0.3)); }
+        to   { filter: drop-shadow(0 0 24px rgba(167,139,250,0.5)); }
+      }
+      @keyframes load-progress {
+        from { width: 0; }
+        to   { width: 100%; }
+      }
+      @keyframes fade-in {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Loading overlay -->
+    <div id="loading-screen">
+      <div class="loader-logo">∞ Infinite World</div>
+      <div class="loader-sub">God Sandbox — Phase 1</div>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar"></div>
+      </div>
+      <div class="loader-hint">Generating procedural world…</div>
+    </div>
+
+    <!-- Phaser canvas target -->
+    <div id="game-container"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
