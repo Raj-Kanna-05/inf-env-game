@@ -35,6 +35,9 @@ export class CameraSystem {
     this.cam = scene.cameras.main;
     this.targetZoom = 1.0;
 
+    // Enable a second touch pointer (Phaser only allocates 1 touch pointer by default).
+    scene.input.addPointer(1);
+
     // Remove default world bounds so the camera can pan infinitely.
     this.cam.removeBounds();
 
@@ -49,49 +52,48 @@ export class CameraSystem {
 
     // ── Pointer down — begin drag or pinch ────────────────────────────────────
     scene.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
-      const activePointers = scene.input.manager.pointers.filter(
-        (p) => p.isDown,
-      );
+      const p1 = scene.input.pointer1;
+      const p2 = scene.input.pointer2;
+      const twoDown = p1.isDown && p2.isDown;
 
-      if (activePointers.length === 1) {
+      if (twoDown) {
+        // Second finger landed — switch to pinch mode.
+        this.dragPointer    = null;
+        this.isPinching     = true;
+        this.pinchStartDist = this._pointerDist(p1, p2);
+        this.pinchStartZoom = this.cam.zoom;
+        this.targetZoom     = this.cam.zoom;
+      } else {
         // Single finger/mouse — start a potential drag-pan.
-        this.dragPointer     = ptr;
-        this.dragStartWorld  = {
+        this.dragPointer    = ptr;
+        this.dragStartWorld = {
           x: this.cam.scrollX + ptr.x / this.cam.zoom,
           y: this.cam.scrollY + ptr.y / this.cam.zoom,
         };
         this.isPinching = false;
-      } else if (activePointers.length === 2) {
-        // Second finger landed — switch to pinch mode.
-        this.dragPointer    = null;
-        this.isPinching     = true;
-        this.pinchStartDist = this._pointerDist(activePointers[0], activePointers[1]);
-        this.pinchStartZoom = this.cam.zoom;
-        this.targetZoom     = this.cam.zoom;
       }
     });
 
     // ── Pointer move — drag pan or adjust pinch zoom ──────────────────────────
     scene.input.on('pointermove', (ptr: Phaser.Input.Pointer) => {
-      const activePointers = scene.input.manager.pointers.filter(
-        (p) => p.isDown,
-      );
+      const p1 = scene.input.pointer1;
+      const p2 = scene.input.pointer2;
+      const twoDown = p1.isDown && p2.isDown;
 
-      if (this.isPinching && activePointers.length === 2) {
+      if (this.isPinching && twoDown) {
         // Pinch: scale zoom proportionally to finger distance change.
-        const currentDist = this._pointerDist(activePointers[0], activePointers[1]);
+        const currentDist = this._pointerDist(p1, p2);
         if (this.pinchStartDist > 0) {
           const ratio = currentDist / this.pinchStartDist;
           this.targetZoom = clamp(this.pinchStartZoom * ratio, ZOOM_MIN, ZOOM_MAX);
-          // Apply immediately (no lag) for a tight feel on touch.
+          // Apply immediately (no lerp lag) for tight touch feel.
           this.cam.zoom = this.targetZoom;
         }
-      } else if (this.dragPointer && ptr.id === this.dragPointer.id && ptr.isDown) {
+      } else if (!twoDown && this.dragPointer && ptr.id === this.dragPointer.id && ptr.isDown) {
         // Single-finger drag pan.
         const dx = Math.abs(ptr.x - ptr.downX);
         const dy = Math.abs(ptr.y - ptr.downY);
         if (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD) {
-          // Shift camera so the world point under the pointer stays fixed.
           this.cam.scrollX = this.dragStartWorld.x - ptr.x / this.cam.zoom;
           this.cam.scrollY = this.dragStartWorld.y - ptr.y / this.cam.zoom;
         }
@@ -100,26 +102,28 @@ export class CameraSystem {
 
     // ── Pointer up — end drag / pinch ─────────────────────────────────────────
     scene.input.on('pointerup', (_ptr: Phaser.Input.Pointer) => {
-      const activePointers = scene.input.manager.pointers.filter(
-        (p) => p.isDown,
-      );
+      const p1 = scene.input.pointer1;
+      const p2 = scene.input.pointer2;
+      const twoDown = p1.isDown && p2.isDown;
 
-      if (activePointers.length < 2) {
+      if (!twoDown) {
         this.isPinching = false;
       }
-      if (activePointers.length === 0) {
+
+      const remaining = p1.isDown ? p1 : p2.isDown ? p2 : null;
+      if (!remaining) {
         this.dragPointer = null;
-      } else if (activePointers.length === 1) {
-        // One finger remains after pinch ended — restart drag from current pos.
-        const remaining      = activePointers[0];
-        this.dragPointer     = remaining;
-        this.dragStartWorld  = {
+      } else if (!twoDown) {
+        // One finger remains after pinch — seamlessly resume drag-pan.
+        this.dragPointer    = remaining;
+        this.dragStartWorld = {
           x: this.cam.scrollX + remaining.x / this.cam.zoom,
           y: this.cam.scrollY + remaining.y / this.cam.zoom,
         };
       }
     });
   }
+
 
   // ── Private helpers ──────────────────────────────────────────────────────────
 

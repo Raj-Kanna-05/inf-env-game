@@ -1,5 +1,6 @@
 // CHANGELOG
 // v0.1 — Initial: WorldScene — wires all systems; god-mode camera; Phase 1 prototype
+// v0.2 — Touch: NPC tap info panel + pinch zoom fix
 
 import Phaser from 'phaser';
 import { WORLD_SEED } from '../config/GameConfig';
@@ -9,6 +10,7 @@ import { InputSystem }    from '../systems/InputSystem';
 import { CameraSystem }   from '../systems/CameraSystem';
 import { NPCScheduler }   from '../systems/NPCScheduler';
 import { DebugOverlay }   from '../ui/DebugOverlay';
+import { NPCInfoPanel }   from '../ui/NPCInfoPanel';
 import { EventBus }       from '../utils/EventBus';
 
 // ── WorldScene ────────────────────────────────────────────────────────────────
@@ -19,6 +21,7 @@ export class WorldScene extends Phaser.Scene {
   private camera_!:   CameraSystem;
   private npcSched!:  NPCScheduler;
   private debugOverlay!: DebugOverlay;
+  private npcPanel!:  NPCInfoPanel;
 
   // Bottom HUD label.
   private hudText!: Phaser.GameObjects.Text;
@@ -48,20 +51,27 @@ export class WorldScene extends Phaser.Scene {
     // 6. Debug overlay (F3).
     this.debugOverlay = new DebugOverlay(this.generator);
 
-    // 7. Kick off first chunk load by forcing an immediate camera-centre update.
+    // 7. NPC info panel (tap any NPC to inspect).
+    this.npcPanel = new NPCInfoPanel(this);
+    this._bindNPCTap();
+
+    // 8. Kick off first chunk load by forcing an immediate camera-centre update.
     this.chunkMgr.update(0, 0);
 
-    // 8. HUD — bottom bar.
+    // 9. HUD — bottom bar.
     this._createHUD();
 
-    // 9. Dismiss loading screen after first render.
+    // 10. Dismiss loading screen after first render.
     this.time.delayedCall(400, () => {
       const ls = document.getElementById('loading-screen');
       if (ls) ls.classList.add('hidden');
     });
 
-    // 10. Tooltip hints.
+    // 11. Tooltip hints.
     this._showWelcomeToast();
+
+    // 12. Keep panel anchored on resize.
+    this.scale.on('resize', () => this.npcPanel.reposition());
   }
 
   update(_time: number, delta: number): void {
@@ -99,6 +109,7 @@ export class WorldScene extends Phaser.Scene {
   shutdown(): void {
     this.chunkMgr.destroy();
     this.npcSched.destroy();
+    this.npcPanel.destroy();
     EventBus.reset();
   }
 
@@ -123,9 +134,47 @@ export class WorldScene extends Phaser.Scene {
   private _updateHUD(): void {
     const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     const hint = isTouch
-      ? `Drag Pan   Pinch Zoom   F3 Debug   Seed: ${WORLD_SEED}`
-      : `WASD / ↑↓←→ Pan   Scroll Zoom   Shift Sprint   F3 Debug   Seed: ${WORLD_SEED}`;
+      ? `Drag Pan   Pinch Zoom   Tap NPC   F3 Debug   Seed: ${WORLD_SEED}`
+      : `WASD / ↑↓←→ Pan   Scroll Zoom   Click NPC   Shift Sprint   F3 Debug   Seed: ${WORLD_SEED}`;
     this.hudText.setText(hint);
+  }
+
+  /**
+   * On each pointer-up that looks like a tap (< 8 px movement), check if any
+   * NPC sprite centre is within TAP_RADIUS screen-pixels of the tap point.
+   */
+  private _bindNPCTap(): void {
+    /** Max screen-px movement to still count as a tap (not a drag). */
+    const MOVE_TOLERANCE = 8;
+    /** Screen-px hit radius around an NPC sprite centre. */
+    const TAP_RADIUS     = 28;
+
+    this.input.on('pointerup', (ptr: Phaser.Input.Pointer) => {
+      // Ignore if pointer moved too much (it was a drag, not a tap).
+      const moved = Math.hypot(ptr.x - ptr.downX, ptr.y - ptr.downY);
+      if (moved > MOVE_TOLERANCE) return;
+
+      // Convert screen tap to world-space.
+      const cam    = this.cameras.main;
+      const worldX = cam.scrollX + ptr.x / cam.zoom;
+      const worldY = cam.scrollY + ptr.y / cam.zoom;
+
+      // TAP_RADIUS is in screen-px — convert to world-px for distance check.
+      const worldRadius = TAP_RADIUS / cam.zoom;
+
+      let closest: { dist: number; npc: import('../entities/NPC').NPCState } | null = null;
+
+      for (const npc of this.npcSched.allNPCs) {
+        const dist = Math.hypot(npc.state.worldX - worldX, npc.state.worldY - worldY);
+        if (dist < worldRadius && (!closest || dist < closest.dist)) {
+          closest = { dist, npc: npc.state };
+        }
+      }
+
+      if (closest) {
+        this.npcPanel.show(closest.npc);
+      }
+    });
   }
 
   private _showWelcomeToast(): void {

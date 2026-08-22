@@ -51,6 +51,9 @@ export class NPCScheduler {
 
   get count(): number { return this.npcs.size; }
 
+  /** Read-only view of all live NPCs (used for tap hit-testing). */
+  get allNPCs(): IterableIterator<import('../entities/NPC').NPC> { return this.npcs.values(); }
+
   destroy(): void {
     for (const npc of this.npcs.values()) npc.destroy();
     this.npcs.clear();
