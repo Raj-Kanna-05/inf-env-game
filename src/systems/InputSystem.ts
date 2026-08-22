@@ -24,20 +24,22 @@ export class InputSystem {
   };
   private readonly shift:   Phaser.Input.Keyboard.Key;
   private readonly f3:      Phaser.Input.Keyboard.Key;
-  private readonly plusKey: Phaser.Input.Keyboard.Key;
-  private readonly minusKey:Phaser.Input.Keyboard.Key;
+  private readonly plusKey:     Phaser.Input.Keyboard.Key;
+  private readonly equalsKey2:  Phaser.Input.Keyboard.Key;
+  private readonly minusKey:    Phaser.Input.Keyboard.Key;
 
   /** Set to true for exactly one frame when F3 is pressed. */
   private _debugJustPressed = false;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard!;
-    this.keys     = kb.createCursorKeys();
-    this.shift    = kb.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
-    this.f3       = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
-    this.plusKey  = kb.addKey(Phaser.Input.Keyboard.KeyCodes.PLUS);
-    this.minusKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.MINUS);
-    this.wasd     = {
+    this.keys       = kb.createCursorKeys();
+    this.shift      = kb.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+    this.f3         = kb.addKey(Phaser.Input.Keyboard.KeyCodes.F3);
+    this.plusKey    = kb.addKey(Phaser.Input.Keyboard.KeyCodes.PLUS);
+    this.equalsKey2 = kb.addKey(187); // Code 187 is '=' / '+' on standard keyboards
+    this.minusKey   = kb.addKey(Phaser.Input.Keyboard.KeyCodes.MINUS);
+    this.wasd       = {
       W: kb.addKey(Phaser.Input.Keyboard.KeyCodes.W),
       A: kb.addKey(Phaser.Input.Keyboard.KeyCodes.A),
       S: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
@@ -61,7 +63,7 @@ export class InputSystem {
       down:    this.keys.down.isDown  || this.wasd.S.isDown,
       sprint:  this.shift.isDown,
       debug:   this._debugJustPressed,
-      zoomIn:  this.plusKey.isDown || this.keys.up.isDown && this.shift.isDown,
+      zoomIn:  this.plusKey.isDown || this.equalsKey2.isDown || (this.keys.up.isDown && this.shift.isDown),
       zoomOut: this.minusKey.isDown,
     };
   }

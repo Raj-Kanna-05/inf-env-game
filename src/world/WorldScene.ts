@@ -140,15 +140,27 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * On each pointer-up that looks like a tap (< 8 px movement), check if any
-   * NPC sprite centre is within TAP_RADIUS screen-pixels of the tap point.
+   * On each click or tap (< 16 px movement), check if an NPC sprite was clicked
+   * directly or if the click point is within TAP_RADIUS screen-pixels of an NPC.
    */
   private _bindNPCTap(): void {
-    /** Max screen-px movement to still count as a tap (not a drag). */
-    const MOVE_TOLERANCE = 8;
+    /** Max screen-px movement to still count as a click/tap (not a camera drag). */
+    const MOVE_TOLERANCE = 16;
     /** Screen-px hit radius around an NPC sprite centre. */
-    const TAP_RADIUS     = 28;
+    const TAP_RADIUS     = 36;
 
+    // 1. Direct GameObject click listener (works for mouse hover & direct clicks).
+    this.input.on('gameobjectup', (ptr: Phaser.Input.Pointer, gameObject: Phaser.GameObjects.GameObject) => {
+      const moved = Math.hypot(ptr.x - ptr.downX, ptr.y - ptr.downY);
+      if (moved > MOVE_TOLERANCE) return;
+
+      const npcObj = gameObject.getData('npc') as import('../entities/NPC').NPC | undefined;
+      if (npcObj) {
+        this.npcPanel.show(npcObj.state);
+      }
+    });
+
+    // 2. Spatial proximity tap/click listener (catches clicks/taps near small NPCs).
     this.input.on('pointerup', (ptr: Phaser.Input.Pointer) => {
       // Ignore if pointer moved too much (it was a drag, not a tap).
       const moved = Math.hypot(ptr.x - ptr.downX, ptr.y - ptr.downY);

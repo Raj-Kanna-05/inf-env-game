@@ -1,10 +1,10 @@
-﻿// CHANGELOG
+// CHANGELOG
 // v0.1 — Initial: NPC info panel — shown on tap/click, auto-dismisses after 4 s
 
 import { type NPCState } from '../entities/NPC';
 
 const PANEL_DEPTH  = 5000;
-const AUTO_DISMISS = 4000; // ms
+const AUTO_DISMISS = 6000; // ms
 
 // ── NPCInfoPanel ──────────────────────────────────────────────────────────────
 export class NPCInfoPanel {
@@ -40,6 +40,7 @@ export class NPCInfoPanel {
   show(npc: NPCState): void {
     this._cancelDismiss();
     this._populate(npc);
+    this.reposition();
     this.container.setVisible(true);
     this.container.setAlpha(0);
     this.scene.tweens.add({
@@ -66,8 +67,17 @@ export class NPCInfoPanel {
   }
 
   reposition(): void {
-    const { width } = this.scene.scale;
-    this.container.setPosition(width - NPCInfoPanel.W - 12, 12);
+    const { width, height } = this.scene.scale;
+    if (width < 600) {
+      // On mobile / narrow screens, place panel at bottom-center (above HUD text)
+      // to avoid overlapping with top-left DebugOverlay.
+      const x = Math.max(12, Math.floor((width - NPCInfoPanel.W) / 2));
+      const y = height - NPCInfoPanel.H - 36;
+      this.container.setPosition(x, y);
+    } else {
+      // On desktop / wide screens, place panel at top-right.
+      this.container.setPosition(width - NPCInfoPanel.W - 12, 12);
+    }
   }
 
   destroy(): void {

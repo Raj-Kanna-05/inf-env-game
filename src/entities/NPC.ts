@@ -103,6 +103,8 @@ export class NPC {
     this.sprite = scene.add.arc(worldX, worldY, radius, 0, 360, false, color);
     this.sprite.setDepth(10);
     this.sprite.setStrokeStyle(1.5, 0x000000, 0.4);
+    this.sprite.setInteractive({ useHandCursor: true });
+    this.sprite.setData('npc', this);
 
     // Tiny "eye" dot shows intended movement direction.
     this.eyeIndicator = scene.add.arc(worldX, worldY, 2, 0, 360, false, 0x000000, 0.6);
