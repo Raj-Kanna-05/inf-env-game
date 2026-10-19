@@ -1,5 +1,6 @@
 // CHANGELOG
 // v0.1 — Initial: Core game constants — tile size, chunk geometry, camera, seeds
+// v0.2 — Phase 4.3: Added DAY_CYCLE_DURATION_MS and WEATHER_CHANGE_INTERVAL_MS.
 
 /** Pixel size of one tile in the world. */
 export const TILE_SIZE = 32;
@@ -58,5 +59,37 @@ export const NPC_TICK_BATCH = 8;
 /** Radius (world-px) within which an NPC can perceive others. */
 export const NPC_PERCEPTION_RADIUS = 192;
 
-/** Base NPC movement speed in world-px per second. */
-export const NPC_SPEED_BASE = 60;
+/** Base NPC movement speed in world-px per second (walking pace). */
+export const NPC_SPEED_BASE = 35;
+
+// ── Map Mode (Phase 2+) ───────────────────────────────────────────────────────
+// Controls which TerrainProvider is used. CAMPAIGN mode (Phase 6) will sample
+// real-world elevation data instead of procedural noise.
+export enum MapMode {
+  PROCEDURAL = 'PROCEDURAL',
+  CAMPAIGN   = 'CAMPAIGN',
+}
+
+/** Active map mode. Change to MapMode.CAMPAIGN in Phase 6. */
+export const CURRENT_MAP_MODE: MapMode = MapMode.PROCEDURAL;
+
+// ── Phase 2 — Decoration Tuning ───────────────────────────────────────────────
+/** Probability (0–1) that an eligible tile gets a decoration. Tuned per biome. */
+export const DECO_BASE_DENSITY = 0.22;
+
+/** How many world-px the mini-map covers in each direction. */
+export const MINIMAP_WORLD_RADIUS_CHUNKS = 6;
+
+// ── Phase 4 — Day / Night Cycle ──────────────────────────────────────────────────────
+/**
+ * Duration of one full day/night cycle in real milliseconds.
+ * 120 000 ms = 2 real minutes = 1 in-game day.
+ * Lower = faster days. Minimum recommended: 30 000 ms.
+ */
+export const DAY_CYCLE_DURATION_MS = 120_000;
+
+/**
+ * How often (real ms) the WeatherSystem auto-transitions to new weather.
+ * Biome-appropriate weather is picked each time.
+ */
+export const WEATHER_CHANGE_INTERVAL_MS = 45_000;

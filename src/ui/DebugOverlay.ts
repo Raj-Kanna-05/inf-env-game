@@ -1,5 +1,6 @@
 // CHANGELOG
 // v0.1 — Initial: F3-style HTML overlay — chunk coords, biome, zoom, FPS, NPC count
+// v0.2 — Phase 4.3: Added time and weather rows to debug panel.
 
 import { BIOME_VISUALS } from '../config/BiomeConfig';
 import { BiomeType } from '../world/Biome';
@@ -37,6 +38,8 @@ export class DebugOverlay {
     deltaMs: number,
     chunksLoaded: number,
     npcCount: number,
+    timeLabel?: string,
+    weatherLabel?: string,
   ): void {
     // FPS counter (update every second).
     this.frameCount++;
@@ -58,6 +61,11 @@ export class DebugOverlay {
       : this.fps >= 30 ? '#facc15'
       : '#f87171';
 
+    const extraRows = [
+      timeLabel    ? `<div class="dbg-row"><span class="dbg-label">Time</span><span class="dbg-val">${timeLabel}</span></div>` : '',
+      weatherLabel ? `<div class="dbg-row"><span class="dbg-label">Weather</span><span class="dbg-val">${weatherLabel}</span></div>` : '',
+    ].join('');
+
     this.el.innerHTML = `
       <div class="dbg-row"><span class="dbg-label">Chunk</span><span class="dbg-val">(${cx}, ${cy})</span></div>
       <div class="dbg-row"><span class="dbg-label">World</span><span class="dbg-val">(${Math.floor(worldX)}, ${Math.floor(worldY)})</span></div>
@@ -67,6 +75,7 @@ export class DebugOverlay {
       <div class="dbg-row"><span class="dbg-label">FPS</span><span class="dbg-val" style="color:${fpsColor}">${this.fps}</span></div>
       <div class="dbg-row"><span class="dbg-label">Chunks</span><span class="dbg-val">${chunksLoaded}</span></div>
       <div class="dbg-row"><span class="dbg-label">NPCs</span><span class="dbg-val">${npcCount}</span></div>
+      ${extraRows ? '<div class="dbg-sep"></div>' + extraRows : ''}
       <div class="dbg-hint">F3 toggle</div>
     `;
   }
